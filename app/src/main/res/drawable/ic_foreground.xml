@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Paquet : couvercle, boîte dont les bandes forment un code-barres, noeud -->
+    <path android:fillColor="#FFFFFF" android:pathData="M30,43h48v9h-48z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M33,55h4v22h-4z M39,55h2v22h-2z M43,55h5v22h-5z M50,55h8v22h-8z M60,55h2v22h-2z M64,55h4v22h-4z M70,55h5v22h-5z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.5" android:strokeLineJoin="round"
+        android:pathData="M54,42C48,30 38,30 40,37C41,41 48,42 54,42C60,42 67,41 68,37C70,30 60,30 54,42z" />
+</vector>

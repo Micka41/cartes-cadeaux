@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#0F1615</color>
+    <color name="surface">#1B2524</color>
+    <color name="ink">#E8EFED</color>
+    <color name="ink_soft">#A3B2AD</color>
+    <color name="accent">#7FD3C1</color>
+    <color name="accent_soft">#21403A</color>
+    <color name="on_accent">#06312A</color>
+    <color name="danger">#FFB4AB</color>
+    <color name="warning">#F2BD70</color>
+    <color name="ripple">#337FD3C1</color>
+    <bool name="light">false</bool>
+</resources>

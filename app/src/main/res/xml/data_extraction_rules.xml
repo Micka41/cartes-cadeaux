@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La clé du Keystore n'est pas transférable : une copie du fichier serait illisible. Utiliser l'export. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="root" /><exclude domain="file" /></cloud-backup>
+    <device-transfer><exclude domain="root" /><exclude domain="file" /></device-transfer>
+</data-extraction-rules>
