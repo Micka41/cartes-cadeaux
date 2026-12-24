@@ -2,6 +2,8 @@ package com.mpicaud.cartescadeaux
 
 import android.app.AlertDialog
 import android.app.DatePickerDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -14,6 +16,7 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -49,6 +52,9 @@ class EditActivity : BaseActivity() {
     private lateinit var amount: EditText
     private lateinit var date: TextView
     private lateinit var note: EditText
+    private lateinit var notice: TextView
+    private lateinit var noticeBox: View
+    private lateinit var showText: View
 
     override fun onReady() {
         if (built) return
@@ -67,7 +73,10 @@ class EditActivity : BaseActivity() {
         if (intent.action == Intent.ACTION_SEND) {
             val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
             if (uri != null) readFile(uri) else toast("Aucun fichier reçu.")
-        } else if (intent.getBooleanExtra("scan", false)) scan()
+        } else when (intent.getStringExtra("source")) {
+            "scan" -> scan()
+            "fichier" -> pickFile()
+        }
     }
 
     private fun <T : EditText> style(v: T, h: String, type: Int): T = v.apply {
@@ -133,13 +142,23 @@ class EditActivity : BaseActivity() {
         tile = FrameLayout(this)
         removeLogo = button("Retirer") { newLogo = null; logoRemoved = true; showLogo() }
         problem = text("", 14f, R.color.danger)
+        notice = text("", 15f)
+        showText = button("Voir le texte du PDF") {}
+        noticeBox = column().apply {
+            background = rounded(getColor(R.color.surface), 12)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            add(notice)
+            add(showText, WRAP, top = 8)
+            visibility = View.GONE
+        }
 
         val body = column().apply {
             setPadding(dp(16), 0, dp(16), dp(24))
             add(row().apply {
                 add(button("Scanner", true) { scan() }, 0, weight = 1f)
-                add(button("Image ou PDF") { pickFile() }, 0, weight = 1f, start = 12)
+                add(button("PDF ou image") { pickFile() }, 0, weight = 1f, start = 12)
             }, top = 4)
+            add(noticeBox, top = 12)
             field("Enseigne", shop)
             add(row().apply {
                 add(tile, dp(52), dp(52))
@@ -194,9 +213,12 @@ class EditActivity : BaseActivity() {
         if (formatFixed) return
         val s = shop.text.toString().trim()
         val t = code.text.toString().trim()
-        val same = known.lastOrNull { it.shop.equals(s, true) }?.format
-        select(same?.takeIf { t.isEmpty() || Codes.problem(t, it) == null } ?: Codes.guess(t))
+        select(formatFor(s, t))
     }
+
+    private fun formatFor(s: String, t: String): BarcodeFormat =
+        known.lastOrNull { it.shop.equals(s, true) }?.format
+            ?.takeIf { t.isEmpty() || Codes.problem(t, it) == null } ?: Codes.guess(t)
 
     private fun preview() {
         val t = code.text.toString().trim()
@@ -306,22 +328,145 @@ class EditActivity : BaseActivity() {
     }
 
     private fun readFile(uri: Uri) {
-        val wait = AlertDialog.Builder(this).setMessage("Recherche du code…").setCancelable(false).show()
+        val wait = AlertDialog.Builder(this).setMessage("Lecture du fichier…").setCancelable(false).show()
         thread {
-            val found = try { FileReader.read(this, uri) } catch (e: Exception) { null }
+            val file = try { FileReader.read(this, uri) } catch (e: Exception) { null }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 wait.dismiss()
-                when {
-                    found == null -> toast("Ce fichier n'a pas pu être ouvert.")
-                    found.isEmpty() -> toast("Aucun code trouvé. Recadrez l'image sur le code, ou saisissez le numéro.")
-                    found.size == 1 -> apply(found[0])
-                    else -> AlertDialog.Builder(this).setTitle("Plusieurs codes trouvés")
-                        .setItems(found.map { "${Codes.LABELS[it.format]}\n${it.text.take(60)}" }.toTypedArray()) { _, i -> apply(found[i]) }
-                        .show()
+                if (file == null) toast("Ce fichier n'a pas pu être ouvert (protégé par mot de passe ?).")
+                else choose(file)
+            }
+        }
+    }
+
+    private fun choose(f: ImportedFile) {
+        val all = f.proposals(known.map { it.shop }.distinct())
+        if (all.isEmpty()) return fill(f, f.useful.firstOrNull())
+        AlertDialog.Builder(this).setTitle("${all.size} codes trouvés")
+            .setItems(all.map { p ->
+                val what = listOfNotNull(p.voucher.shop, p.voucher.amount?.let(Money::format)).joinToString(" · ")
+                "Page ${p.page + 1} · ${what.ifEmpty { Codes.LABELS[p.format] ?: "Numéro" }}\n${p.code.take(60)}"
+            }.toTypedArray()) { _, i ->
+                val p = all[i]
+                // Choisi seul : si son bloc n'a pas pu être isolé, on propose ce que dit la page, à vérifier.
+                val v = if (p.scan == null || p.voucher.amount != null || p.voucher.pin != null) p.voucher
+                else p.voucher.orElse(f.voucher(p.scan, known.map { it.shop }.distinct()))
+                fill(f, p.scan, v.copy(code = p.code))
+            }
+            .apply { if (original == null) setPositiveButton("Tout importer") { _, _ -> importAll(all) } }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    /** Une carte par code, à cocher ; les détails se corrigent ensuite carte par carte. */
+    private fun importAll(all: List<ImportedFile.Proposal>) {
+        val plain = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        val otherShop = style(EditText(this), "Enseigne", plain).apply { setText(shop.text.toString()) }
+        val by = style(EditText(this), "Prénom ou nom", plain).apply { setText(buyer.text.toString()) }
+        val used = known.map { it.code }.toSet()
+        val boxes = all.map { p ->
+            val v = p.voucher
+            CheckBox(this).apply {
+                isChecked = p.code !in used
+                textSize = 16f
+                setTextColor(getColor(R.color.ink))
+                background = rounded(getColor(R.color.surface), 12)
+                setPadding(dp(12), dp(12), dp(16), dp(12))
+                text = listOfNotNull(
+                    (v.shop ?: "Enseigne non trouvée") + " · " + (v.amount?.let(Money::format) ?: "montant non trouvé"),
+                    if (v.pin != null) "Clé : ${v.pin}" else "Clé non trouvée",
+                    if (v.expiry != null) "Date limite : ${v.expiry.fr()}" else "Date limite non trouvée",
+                    "Code : ${p.code.take(60)}",
+                    if (p.code in used) "Déjà enregistrée" else null
+                ).joinToString("\n")
+            }
+        }
+        val body = column().apply {
+            setPadding(dp(16), 0, dp(16), dp(24))
+            add(text("Comparez avec le PDF : vérifiez qu'il ne manque aucune carte, et décochez celles à ignorer. Vous pourrez les corriger une par une ensuite.", 15f, R.color.ink_soft))
+            if (all.any { it.voucher.shop == null }) field("Enseigne des cartes non reconnues", otherShop)
+            field("Acheteur, pour toutes (facultatif)", by)
+            boxes.forEach { add(it, top = 12) }
+        }
+        val save = button("Enregistrer", true) {
+            val chosen = all.filterIndexed { i, _ -> boxes[i].isChecked }
+            val other = otherShop.text.toString().trim()
+            when {
+                chosen.isEmpty() -> toast("Aucune carte cochée.")
+                other.isEmpty() && chosen.any { it.voucher.shop == null } -> {
+                    otherShop.error = "Indiquez l'enseigne"
+                    otherShop.requestFocus()
+                }
+                else -> try {
+                    Store.addAll(this, chosen.map { p ->
+                        val s = p.voucher.shop ?: other
+                        Card(
+                            shop = s, code = p.code, format = p.format ?: formatFor(s, p.code),
+                            pin = p.voucher.pin ?: "", buyer = by.text.toString().trim(),
+                            credit = p.voucher.amount, expiry = p.voucher.expiry
+                        )
+                    })
+                    toast("${chosen.size} carte(s) enregistrée(s).")
+                    finish()
+                } catch (e: Exception) {
+                    toast("Enregistrement impossible : ${e.message}")
                 }
             }
         }
+        setScreen(column().apply {
+            add(header("${all.size} cartes trouvées", save))
+            add(ScrollView(this@EditActivity).apply { addView(body) }, h = 0, weight = 1f)
+        })
+    }
+
+    /** Ne remplit que les champs vides : ce qui est déjà saisi n'est jamais remplacé. */
+    private fun fill(
+        f: ImportedFile, found: ImportedFile.PageCode?,
+        v: Voucher = f.voucher(found, known.map { it.shop }.distinct())
+    ) {
+        val filled = ArrayList<String>()
+        val missing = ArrayList<String>()
+        fun put(field: EditText, label: String, value: String?) {
+            if (field.text.isNotBlank()) return
+            if (value == null) missing += label else { field.setText(value); filled += label }
+        }
+        if (found != null) { apply(found.scan); filled += "code" } else put(code, "code", v.code)
+        if (shop.text.isBlank() && v.shop != null) { shop.setText(v.shop, false); filled += "enseigne" }
+        else if (shop.text.isBlank()) missing += "enseigne"
+        put(pin, "clé", v.pin)
+        put(amount, "montant", v.amount?.let(Money::plain))
+        if (expiry == null) { if (v.expiry == null) missing += "date limite" else { setDate(v.expiry); filled += "date limite" } }
+
+        notice.text = listOfNotNull(
+            if (filled.isEmpty()) null else "Rempli : ${filled.joinToString(", ")}. Vérifiez avant d'enregistrer.",
+            if (missing.isEmpty()) null else "Non trouvé : ${missing.joinToString(", ")}.",
+            when {
+                !f.pdf -> "Sur une image, seul le code est lu."
+                !f.hasText -> "Ce PDF ne contient pas de texte lisible sur ce téléphone (page scannée, par exemple)."
+                else -> null
+            }
+        ).joinToString("\n")
+        noticeBox.visibility = View.VISIBLE
+        showText.visibility = if (f.hasText) View.VISIBLE else View.GONE
+        showText.setOnClickListener { showText(f.pages.joinToString("\n\n")) }
+    }
+
+    /** Le texte brut, pour compléter à la main ; la copie masquée sert à signaler un PDF mal lu. */
+    private fun showText(t: String) {
+        AlertDialog.Builder(this).setTitle("Texte du PDF")
+            .setView(ScrollView(this).apply {
+                addView(text(t, 15f).apply {
+                    setTextIsSelectable(true)
+                    setPadding(dp(24), dp(12), dp(24), dp(12))
+                })
+            })
+            .setPositiveButton("Fermer", null)
+            .setNeutralButton("Copier sans les numéros") { _, _ ->
+                getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText("Texte masqué", VoucherText.masked(t)))
+                toast("Copié. Retirez les noms de personnes avant de l'envoyer.")
+            }.show()
     }
 
     private companion object {

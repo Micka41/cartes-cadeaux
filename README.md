@@ -5,6 +5,8 @@ Application Android (11 et plus) pour garder ses cartes cadeaux : code-barres ou
 - Ajout par scan, par image ou PDF (y compris via « Partager »), ou par saisie du numéro
 - Acheteur de la carte, avec suggestion des noms déjà saisis et recherche
 - Achats datés, avec le nom de la personne qui a payé
+- PDF : enseigne, montant, date limite et clé recherchés dans le texte, à vérifier avant d'enregistrer (Android 15, ou 11 à 14 à jour)
+- PDF contenant plusieurs cartes : import en une seule fois
 - Type de code repris de la dernière carte de la même enseigne
 - Logo par enseigne, choisi et recadré depuis une image du téléphone, inclus dans la sauvegarde
 - Synchro entre appareils par dossier partagé, sans permission Internet

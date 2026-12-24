@@ -32,6 +32,13 @@ object Store {
     }
 
     @Synchronized
+    fun addAll(c: Context, cards: List<Card>) {
+        val now = System.currentTimeMillis()
+        write(c, cards.fold(state(c)) { s, card -> s.update(null, card, now) })
+        Sync.request(c)
+    }
+
+    @Synchronized
     fun delete(c: Context, id: String) {
         write(c, state(c).delete(id, System.currentTimeMillis()))
         Sync.request(c)

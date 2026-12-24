@@ -93,14 +93,15 @@ class MainActivity : BaseActivity() {
             list.emptyView = empty
             add(row().apply {
                 setPadding(dp(16), dp(8), dp(16), dp(12))
-                add(button("Saisir") { edit(false) }, 0, weight = 1f)
-                add(button("Scanner", true) { edit(true) }, 0, weight = 2f, start = 12)
+                add(button("Saisir") { edit("") }, 0, weight = 1f)
+                add(button("Scanner") { edit("scan") }, 0, weight = 1f, start = 8)
+                add(button("PDF", true) { edit("fichier") }, 0, weight = 1f, start = 8)
             })
         })
     }
 
-    private fun edit(scan: Boolean) =
-        startActivity(Intent(this, EditActivity::class.java).putExtra("scan", scan))
+    private fun edit(source: String) =
+        startActivity(Intent(this, EditActivity::class.java).putExtra("source", source))
 
     override fun onReady() = refresh()
     override fun onSynced(cardsChanged: Boolean) = refresh()
@@ -132,8 +133,8 @@ class MainActivity : BaseActivity() {
         empty.text = when {
             q.isNotEmpty() -> "Aucune carte ne correspond à « $q »."
             showArchived -> "Aucune carte archivée."
-            else -> "Aucune carte pour l'instant.\nScannez une carte, ou partagez vers l'application " +
-                "l'image ou le PDF reçu par mail."
+            else -> "Aucune carte pour l'instant.\nOuvrez un PDF ou partagez-le depuis votre messagerie, " +
+                "ou scannez une carte."
         }
         adapter.notifyDataSetChanged()
     }
