@@ -43,4 +43,6 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mv app/build/outputs/apk/release/app-release.apk "cartes-cadeaux-$TAG.apk"
-          gh release create "$TAG" "cartes-cadeaux-$TAG.apk" --title "$TAG" --generate-notes
+          # La release existe déjà si le tag a été créé depuis la page Releases de GitHub.
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
+          gh release upload "$TAG" "cartes-cadeaux-$TAG.apk" --clobber
