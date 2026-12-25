@@ -8,7 +8,9 @@ import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -146,24 +148,43 @@ class CardActivity : BaseActivity() {
         })
     }
 
+    /** Ce qui est tapé dans from remplit to : dépense + nouveau solde = solde actuel. */
+    private fun link(from: EditText, to: EditText, balance: Long) = from.addTextChangedListener(object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        override fun afterTextChanged(s: Editable?) {
+            if (!from.hasFocus()) return // rempli par l'autre champ, pas par l'utilisateur
+            val v = Money.parse(s.toString())
+            from.error = if (v != null && v > balance) "Supérieur au solde actuel" else null
+            to.error = null
+            to.setText(if (v == null || v > balance) "" else Money.plain(balance - v))
+        }
+    })
+
     private fun spend(c: Card) {
         val balance = c.balance ?: return
-        val f = EditText(this).apply {
-            hint = "Montant payé avec la carte"
+        fun money(value: String) = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT
             setRawInputType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-            setText(Money.plain(balance))
-            selectAll()
+            setSelectAllOnFocus(true)
+            setText(value)
         }
+        val f = money(Money.plain(balance))
+        val rest = money(Money.plain(0))
+        link(f, rest, balance)
+        link(rest, f, balance)
         val who = EditText(this).apply {
-            hint = "Payé par (facultatif)"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setText(userName(this@CardActivity))
         }
-        ask("Enregistrer un achat", "Solde actuel : ${Money.format(balance)}", "Enregistrer", listOf(f, who), f) {
+        ask(
+            "Enregistrer un achat", "Solde actuel : ${Money.format(balance)}. Remplissez la dépense ou le nouveau solde.",
+            "Enregistrer", listOf(f, rest, who), f, listOf("Dépense", "Nouveau solde", "Payé par (facultatif)")
+        ) {
             val m = Money.parse(f.text.toString())
             when {
-                m == null || m == 0L -> "Montant non valide"
+                m == null -> "Indiquez la dépense ou le nouveau solde"
+                m == 0L -> "La dépense est nulle"
                 m > balance -> "Supérieur au solde"
                 else -> {
                     val by = who.text.toString().trim()

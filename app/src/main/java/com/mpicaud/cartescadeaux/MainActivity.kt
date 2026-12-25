@@ -1,6 +1,7 @@
 package com.mpicaud.cartescadeaux
 
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -174,6 +175,7 @@ class MainActivity : BaseActivity() {
             isCheckable = true
             isChecked = lockEnabled(this@MainActivity)
         }
+        menu.add(0, 7, 6, "À propos")
         setOnMenuItemClickListener {
             when (it.itemId) {
                 1 -> { showArchived = !showArchived; refresh() }
@@ -181,6 +183,7 @@ class MainActivity : BaseActivity() {
                 3 -> pick(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), IMPORT)
                 5 -> syncMenu()
                 6 -> askName()
+                7 -> about()
                 4 -> setLockEnabled(this@MainActivity, !it.isChecked)
             }
             true
@@ -229,6 +232,28 @@ class MainActivity : BaseActivity() {
             IMPORT -> import(uri)
             FOLDER -> enableSync(uri)
         }
+    }
+
+    private fun about() {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        AlertDialog.Builder(this).setIcon(R.mipmap.ic_launcher).setTitle("Cartes cadeaux $version")
+            .setMessage(
+                "© 2026 Mickaël Picaud\n\n" +
+                    "Logiciel libre sous licence GNU GPL version 3, fourni sans aucune garantie.\n\n" +
+                    "Lecture et dessin des codes : ZXing, licence Apache 2.0.\n\n" +
+                    "Code source :\n$GITHUB"
+            )
+            .setPositiveButton("Fermer", null)
+            .setNegativeButton("GitHub") { _, _ -> browse(GITHUB) }
+            .setNeutralButton("Versions") { _, _ -> browse("$GITHUB/releases") }
+            .show()
+    }
+
+    /** C'est le navigateur qui se connecte : l'application n'a toujours pas besoin d'Internet. */
+    private fun browse(url: String) = try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (e: ActivityNotFoundException) {
+        toast("Aucun navigateur installé.")
     }
 
     private fun askName() {
@@ -339,6 +364,7 @@ class MainActivity : BaseActivity() {
     }
 
     private companion object {
+        const val GITHUB = "https://github.com/Micka41/cartes-cadeaux"
         const val EXPORT = 1
         const val IMPORT = 2
         const val FOLDER = 3

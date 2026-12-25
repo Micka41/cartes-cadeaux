@@ -17,6 +17,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.google.zxing.BarcodeFormat
@@ -95,12 +96,16 @@ fun Context.confirm(title: String, message: String?, ok: String, onOk: () -> Uni
 }
 
 /** Boîte de saisie qui reste ouverte tant que onOk renvoie un message d'erreur. */
-fun Context.ask(title: String, message: String?, ok: String, fields: List<EditText>, errorOn: EditText = fields.last(), onOk: () -> String?) {
+fun Context.ask(title: String, message: String?, ok: String, fields: List<EditText>, errorOn: EditText = fields.last(), labels: List<String> = emptyList(), onOk: () -> String?) {
     val box = column().apply {
         setPadding(dp(24), dp(8), dp(24), 0)
-        fields.forEach { add(it, top = 4) }
+        fields.forEachIndexed { i, f ->
+            labels.getOrNull(i)?.let { add(text(it, 14f, R.color.ink_soft), top = 10) }
+            add(f, top = 4)
+        }
     }
-    val d = AlertDialog.Builder(this).setTitle(title).setMessage(message).setView(box)
+    val d = AlertDialog.Builder(this).setTitle(title).setMessage(message)
+        .setView(ScrollView(this).apply { addView(box) }) // reste accessible clavier ouvert
         .setPositiveButton(ok, null).setNegativeButton("Annuler", null).create()
     d.setOnShowListener {
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {

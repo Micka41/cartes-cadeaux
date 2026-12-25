@@ -1,10 +1,20 @@
-# Cartes cadeaux
+# <img src="assets/icone/cartes-cadeaux.svg" width="40" align="center" alt=""> Cartes cadeaux
+
+[![GitHub release](https://img.shields.io/github/release/Micka41/cartes-cadeaux.svg)](https://github.com/Micka41/cartes-cadeaux/releases)
+[![Téléchargements](https://img.shields.io/github/downloads/Micka41/cartes-cadeaux/total.svg?label=t%C3%A9l%C3%A9chargements)](https://github.com/Micka41/cartes-cadeaux/releases)
+[![Maintenance](https://img.shields.io/maintenance/yes/2027.svg)](https://github.com/Micka41/cartes-cadeaux)
+[![GitHub license](https://img.shields.io/github/license/Micka41/cartes-cadeaux.svg)](https://github.com/Micka41/cartes-cadeaux/blob/main/LICENSE)
+[![GitHub issues](https://img.shields.io/github/issues/Micka41/cartes-cadeaux.svg)](https://github.com/Micka41/cartes-cadeaux/issues)
+[![GitHub stars](https://img.shields.io/github/stars/Micka41/cartes-cadeaux.svg)](https://github.com/Micka41/cartes-cadeaux/stargazers)
+[![Construire](https://github.com/Micka41/cartes-cadeaux/actions/workflows/apk.yml/badge.svg)](https://github.com/Micka41/cartes-cadeaux/actions/workflows/apk.yml)
+
+[<img alt="Buy Me A Coffee" src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="40">](https://www.buymeacoffee.com/micka41 "Buy Me A Coffee") [<img style="background:#ccc;border-radius:10px" alt="PayPal" src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-color.svg" width="200" height="40px" />](https://paypal.me/mpicaud41)
 
 Application Android (11 et plus) pour garder ses cartes cadeaux : code-barres ou QR code, clé de validation, solde, date limite.
 
 - Ajout par scan, par image ou PDF (y compris via « Partager »), ou par saisie du numéro
 - Acheteur de la carte, avec suggestion des noms déjà saisis et recherche
-- Achats datés, avec le nom de la personne qui a payé
+- Achats datés, saisis par la dépense ou par le nouveau solde, avec le nom de la personne qui a payé
 - PDF : enseigne, montant, date limite et clé recherchés dans le texte, à vérifier avant d'enregistrer (Android 15, ou 11 à 14 à jour)
 - PDF contenant plusieurs cartes : import en une seule fois
 - Type de code repris de la dernière carte de la même enseigne
